@@ -19,6 +19,62 @@ export default function Import() {
   const classifyTxs = useClassifyTransactions();
   const { data: importSources = [] } = useImportSources();
 
+  const handleMetaMaskConnect = async () => {
+    // Check if MetaMask is installed
+    if (typeof window.ethereum === 'undefined') {
+      toast({
+        title: "MetaMask Not Found",
+        description: "Please install MetaMask extension to connect your wallet",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      // Request account access
+      const accounts = await window.ethereum.request({ 
+        method: 'eth_requestAccounts' 
+      });
+      
+      const address = accounts[0];
+      
+      if (!address) {
+        throw new Error("No account selected");
+      }
+
+      // Set the wallet address in the input
+      setWalletAddress(address);
+      
+      // Automatically trigger import
+      const result = await importWallet.mutateAsync(address);
+
+      // Auto-classify with user addresses
+      if (settings?.walletAddresses) {
+        await classifyTxs.mutateAsync([...settings.walletAddresses, address]);
+      }
+
+      toast({
+        title: "MetaMask Connected",
+        description: `Successfully imported ${result.transactionCount} transactions from ${address.slice(0, 6)}...${address.slice(-4)}`,
+      });
+    } catch (error: any) {
+      if (error.code === 4001) {
+        // User rejected the request
+        toast({
+          title: "Connection Rejected",
+          description: "You rejected the MetaMask connection request",
+          variant: "destructive",
+        });
+      } else {
+        toast({
+          title: "Connection Failed",
+          description: error.message || "Failed to connect to MetaMask",
+          variant: "destructive",
+        });
+      }
+    }
+  };
+
   const handleWalletImport = async () => {
     if (!walletAddress) {
       toast({
@@ -151,13 +207,8 @@ export default function Import() {
 
                     <Button
                       variant="outline"
-                      onClick={() => {
-                        // MetaMask connection will be implemented
-                        toast({
-                          title: "MetaMask",
-                          description: "MetaMask integration coming soon",
-                        });
-                      }}
+                      onClick={handleMetaMaskConnect}
+                      disabled={isImporting}
                       data-testid="button-connect-metamask"
                     >
                       Connect MetaMask
