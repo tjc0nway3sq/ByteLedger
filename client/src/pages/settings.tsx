@@ -98,6 +98,34 @@ export default function Settings() {
     }
   };
 
+  const handleImportSnapshot = async () => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'application/json';
+    input.onchange = async (e: Event) => {
+      const file = (e.target as HTMLInputElement).files?.[0];
+      if (!file) return;
+      
+      try {
+        const text = await file.text();
+        const data = JSON.parse(text);
+        
+        // TODO: Implement snapshot import
+        toast({
+          title: "Import Not Available",
+          description: "Snapshot import will be available in a future update",
+        });
+      } catch (error: any) {
+        toast({
+          title: "Import Failed",
+          description: error.message,
+          variant: "destructive",
+        });
+      }
+    };
+    input.click();
+  };
+
   const handleClearData = async () => {
     if (confirm("Are you sure you want to clear all data? This cannot be undone.")) {
       await clearData.mutateAsync();

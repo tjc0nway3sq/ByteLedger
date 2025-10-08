@@ -116,12 +116,19 @@ function processAssetHmrc(transactions: NormalizedTransaction[]): {
     acquisitions: [],
   };
   
-  // Track which acquisitions have been used
-  const usedAcquisitions = new Set<string>();
+  // Track remaining quantity and cost for each acquisition
+  const remainingQty = new Map<string, number>();
+  const remainingCost = new Map<string, number>();
+  for (const acq of acquisitions) {
+    const qty = parseFloat(acq.amount);
+    const cost = (acq.priceGBP || 0) * qty + (acq.gasFeeGBP || 0);
+    remainingQty.set(acq.id, qty);
+    remainingCost.set(acq.id, cost);
+  }
   
   // Process each disposal
   for (const disposalTx of disposalTxs) {
-    const disposal = processDisposal(disposalTx, acquisitions, pool, usedAcquisitions);
+    const disposal = processDisposal(disposalTx, acquisitions, pool, remainingQty, remainingCost);
     if (disposal) {
       disposals.push(disposal);
     }
@@ -129,8 +136,14 @@ function processAssetHmrc(transactions: NormalizedTransaction[]): {
   
   // Add remaining acquisitions to Section 104 pool
   for (const acq of acquisitions) {
-    if (!usedAcquisitions.has(acq.id)) {
-      addToSection104Pool(pool, acq);
+    const remainingQ = remainingQty.get(acq.id) || 0;
+    const remainingC = remainingCost.get(acq.id) || 0;
+    if (remainingQ > 0 && remainingC > 0) {
+      // Add the residual cost directly to pool (no recalculation)
+      pool.totalQuantity += remainingQ;
+      pool.totalCostGBP += remainingC;
+      pool.avgCostPerUnit = pool.totalCostGBP / pool.totalQuantity;
+      pool.acquisitions.push(acq);
     }
   }
   
@@ -141,7 +154,8 @@ function processDisposal(
   disposalTx: NormalizedTransaction,
   acquisitions: NormalizedTransaction[],
   pool: Section104Pool,
-  usedAcquisitions: Set<string>
+  remainingQty: Map<string, number>,
+  remainingCost: Map<string, number>
 ): Disposal | null {
   let qtyToMatch = parseFloat(disposalTx.amount);
   if (qtyToMatch <= 0) return null;
@@ -152,35 +166,39 @@ function processDisposal(
   // Step 1: Same-day matching
   const sameDay = getSameDayDate(disposalTx.timestamp);
   const sameDayAcqs = acquisitions.filter(
-    acq => !usedAcquisitions.has(acq.id) && getSameDayDate(acq.timestamp) === sameDay
+    acq => (remainingQty.get(acq.id) || 0) > 0 && getSameDayDate(acq.timestamp) === sameDay
   );
   
   for (const acq of sameDayAcqs) {
     if (qtyToMatch <= 0) break;
     
-    const acqQty = parseFloat(acq.amount);
-    const matchQty = Math.min(qtyToMatch, acqQty);
-    const acqCostGBP = (acq.priceGBP || 0) * acqQty + (acq.gasFeeGBP || 0);
-    const allocatedCost = (acqCostGBP / acqQty) * matchQty;
+    const availableQty = remainingQty.get(acq.id) || 0;
+    const availableCost = remainingCost.get(acq.id) || 0;
+    if (availableQty <= 0) continue;
+    
+    const matchQty = Math.min(qtyToMatch, availableQty);
+    const unitCost = availableCost / availableQty;
+    const allocatedCost = unitCost * matchQty;
     
     matchedLots.push({
       acquisitionLotId: acq.id,
       acquisitionDate: acq.timestamp,
       acquisitionTxHash: acq.txHash,
       quantityMatched: matchQty.toString(),
-      unitCostGBP: acqCostGBP / acqQty,
+      unitCostGBP: unitCost,
       allocatedCostGBP: allocatedCost,
     });
     
     totalAllocatedCost += allocatedCost;
     qtyToMatch -= matchQty;
-    usedAcquisitions.add(acq.id);
+    remainingQty.set(acq.id, availableQty - matchQty);
+    remainingCost.set(acq.id, availableCost - allocatedCost);
   }
   
   // Step 2: 30-day bed-and-breakfast rule
   const next30Days = disposalTx.timestamp + (30 * 24 * 60 * 60);
   const bedBreakfastAcqs = acquisitions.filter(
-    acq => !usedAcquisitions.has(acq.id) && 
+    acq => (remainingQty.get(acq.id) || 0) > 0 && 
            acq.timestamp > disposalTx.timestamp &&
            acq.timestamp <= next30Days
   ).sort((a, b) => a.timestamp - b.timestamp);
@@ -188,23 +206,27 @@ function processDisposal(
   for (const acq of bedBreakfastAcqs) {
     if (qtyToMatch <= 0) break;
     
-    const acqQty = parseFloat(acq.amount);
-    const matchQty = Math.min(qtyToMatch, acqQty);
-    const acqCostGBP = (acq.priceGBP || 0) * acqQty + (acq.gasFeeGBP || 0);
-    const allocatedCost = (acqCostGBP / acqQty) * matchQty;
+    const availableQty = remainingQty.get(acq.id) || 0;
+    const availableCost = remainingCost.get(acq.id) || 0;
+    if (availableQty <= 0) continue;
+    
+    const matchQty = Math.min(qtyToMatch, availableQty);
+    const unitCost = availableCost / availableQty;
+    const allocatedCost = unitCost * matchQty;
     
     matchedLots.push({
       acquisitionLotId: acq.id,
       acquisitionDate: acq.timestamp,
       acquisitionTxHash: acq.txHash,
       quantityMatched: matchQty.toString(),
-      unitCostGBP: acqCostGBP / acqQty,
+      unitCostGBP: unitCost,
       allocatedCostGBP: allocatedCost,
     });
     
     totalAllocatedCost += allocatedCost;
     qtyToMatch -= matchQty;
-    usedAcquisitions.add(acq.id);
+    remainingQty.set(acq.id, availableQty - matchQty);
+    remainingCost.set(acq.id, availableCost - allocatedCost);
   }
   
   // Step 3: Section 104 pool

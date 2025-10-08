@@ -2,9 +2,13 @@
 
 ## Overview
 
-ByteLedger is a client-side, privacy-first cryptocurrency capital gains calculator designed specifically for Ethereum transactions. The application calculates capital gains using FIFO (First-In-First-Out) methodology and groups results by UK tax years (April 6 - April 5). All transaction processing and calculations happen entirely in the browser, with no user data transmitted to external servers.
+ByteLedger is a client-side, privacy-first cryptocurrency capital gains calculator designed specifically for Ethereum transactions. The application calculates capital gains using either HMRC-compliant methodology (default) or simple FIFO (First-In-First-Out), and groups results by UK tax years (April 6 - April 5). All transaction processing and calculations happen entirely in the browser, with no user data transmitted to external servers.
 
 The application supports transaction imports via Etherscan API and CSV uploads, historical price lookups for GBP conversions, and comprehensive tax reporting features with optional paid export functionality.
+
+**Calculation Methods:**
+- **HMRC Compliant** (default): Implements UK tax rules with same-day matching, bed-and-breakfast (30-day) rule, and Section 104 pooling
+- **Simple FIFO**: Basic first-in-first-out matching for comparison or jurisdictions without special rules
 
 ## User Preferences
 
@@ -31,7 +35,7 @@ The UI follows a "legal-paper" aesthetic with cream backgrounds, subtle ruled li
 - **Ledger**: Transaction browsing, filtering, and classification management
 - **Calculator**: FIFO gain calculation engine with tax year summaries
 - **Reports**: Export functionality (CSV downloads for transactions, matched lots, and tax summaries)
-- **Settings**: User preferences, wallet addresses, tax rates, and data management
+- **Settings**: User preferences, wallet addresses, calculation method selection, tax rates, and data management
 
 ### Data Layer & Privacy Architecture
 
@@ -67,7 +71,22 @@ Transactions are automatically classified based on patterns:
 
 DEX detection uses known router addresses for Uniswap, SushiSwap, 1inch, etc.
 
-**FIFO Calculation Engine:**
+**Calculation Engines:**
+
+The application supports two calculation methodologies selectable in Settings:
+
+**1. HMRC Compliant Method (Default):**
+- Implements UK tax legislation (TCGA 1992 s104-110)
+- Same-day matching: Disposals matched with acquisitions on the same day first
+- Bed-and-breakfast rule: Disposals matched with acquisitions within next 30 days
+- Section 104 pooling: Remaining acquisitions pooled with average cost basis
+- Processes transactions chronologically
+- Handles partial lot consumption
+- Calculates cost basis in GBP
+- Groups results by UK tax years (April 6 - April 5)
+- Properly accounts for gas fees in ETH
+
+**2. Simple FIFO Method:**
 - Maintains separate FIFO queues per asset
 - Processes transactions chronologically
 - Matches disposals against oldest acquisitions
@@ -132,6 +151,16 @@ The server is intentionally minimal, serving only:
 - Section 104 holding for each asset
 - Proper handling of partial disposals
 - Gas fees included in cost basis calculations
+
+### Recent Changes
+
+**October 2025:**
+- Added dual calculation method support (FIFO vs HMRC-compliant)
+- Implemented HMRC engine with same-day matching, 30-day bed-and-breakfast rule, and Section 104 pooling
+- Fixed critical HMRC engine bug: partial acquisition matching now correctly tracks remaining quantities and costs
+- Added calculation method selector in Settings > Tax tab
+- Fixed gas fee allocation to prevent double-counting in partial matches
+- Updated documentation to reflect dual methodology support
 
 ### Build & Deployment
 
