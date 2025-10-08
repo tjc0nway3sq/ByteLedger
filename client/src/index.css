@@ -333,4 +333,48 @@
   .border.hover-elevate:not(.no-hover-interaction-elevate)::after {
     inset: -1px;
   }
+
+  /* Legal paper theme utilities */
+  .small-caps {
+    font-variant: small-caps;
+    letter-spacing: 0.05em;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Legal paper background with ruled lines */
+  .legal-paper-bg {
+    background-image: repeating-linear-gradient(
+      transparent,
+      transparent 31px,
+      hsl(var(--border)) 31px,
+      hsl(var(--border)) 32px
+    );
+  }
+
+  /* Print styles for legal paper */
+  @media print {
+    body {
+      background: white !important;
+      color: black !important;
+    }
+    
+    .no-print {
+      display: none !important;
+    }
+    
+    .print-paper {
+      background: white !important;
+    }
+    
+    /* Page numbers */
+    @page {
+      margin: 2cm;
+      @bottom-right {
+        content: counter(page);
+      }
+    }
+  }
 }

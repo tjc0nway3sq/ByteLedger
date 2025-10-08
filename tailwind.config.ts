@@ -87,6 +87,13 @@ export default {
         serif: ["var(--font-serif)"],
         mono: ["var(--font-mono)"],
       },
+      fontVariantCaps: {
+        'small-caps': 'small-caps',
+      },
+      backgroundImage: {
+        'ruled-paper': 'repeating-linear-gradient(transparent, transparent 31px, hsl(var(--border)) 31px, hsl(var(--border)) 32px)',
+        'ruled-paper-dark': 'repeating-linear-gradient(transparent, transparent 31px, hsl(var(--border)) 31px, hsl(var(--border)) 32px)',
+      },
       keyframes: {
         "accordion-down": {
           from: { height: "0" },
