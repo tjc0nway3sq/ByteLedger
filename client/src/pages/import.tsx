@@ -12,7 +12,7 @@ import { useSettings } from "@/hooks/use-settings";
 export default function Import() {
   const [walletAddress, setWalletAddress] = useState("");
   const { toast } = useToast();
-  
+
   const { data: settings } = useSettings();
   const importWallet = useImportWallet();
   const importCSV = useImportCSV();
@@ -31,12 +31,12 @@ export default function Import() {
 
     try {
       const result = await importWallet.mutateAsync(walletAddress);
-      
+
       // Auto-classify with user addresses
       if (settings?.walletAddresses) {
         await classifyTxs.mutateAsync([...settings.walletAddresses, walletAddress]);
       }
-      
+
       toast({
         title: "Import Complete",
         description: `Successfully imported ${result.transactionCount} transactions from Etherscan`,
@@ -57,12 +57,12 @@ export default function Import() {
 
     try {
       const result = await importCSV.mutateAsync(file);
-      
+
       // Auto-classify if we have user addresses
       if (settings?.walletAddresses && settings.walletAddresses.length > 0) {
         await classifyTxs.mutateAsync(settings.walletAddresses);
       }
-      
+
       toast({
         title: "CSV Imported",
         description: `Successfully imported ${result.transactionCount} transactions from ${file.name}`,
@@ -75,6 +75,8 @@ export default function Import() {
       });
     }
   };
+
+  const isImporting = importWallet.isPending || importCSV.isPending;
 
   return (
     <div className="min-h-screen bg-background p-8">
@@ -134,7 +136,7 @@ export default function Import() {
                       className="gap-2"
                       data-testid="button-import-wallet"
                     >
-                      {isImporting ? (
+                      {importWallet.isPending ? (
                         <>
                           <Loader2 className="w-4 h-4 animate-spin" />
                           Importing...
@@ -146,7 +148,7 @@ export default function Import() {
                         </>
                       )}
                     </Button>
-                    
+
                     <Button
                       variant="outline"
                       onClick={() => {
