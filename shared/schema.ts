@@ -178,6 +178,7 @@ export const settingsSchema = z.object({
   walletAddresses: z.array(z.string()),
   defaultCurrency: z.literal('GBP'),
   priceProvider: z.enum(['coingecko', 'cryptocompare']),
+  calculationMethod: z.enum(['fifo', 'hmrc']).default('hmrc'), // HMRC = same-day/30-day/Section 104
   annualExemptAmount: z.number().default(3000), // UK 2024/25
   basicRateCGT: z.number().default(10),
   higherRateCGT: z.number().default(20),

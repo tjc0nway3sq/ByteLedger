@@ -286,6 +286,25 @@ export default function Settings() {
 
               <div className="space-y-6">
                 <div className="space-y-2">
+                  <Label htmlFor="calculation-method">Calculation Method</Label>
+                  <Select 
+                    value={settings?.calculationMethod || 'hmrc'} 
+                    onValueChange={(value) => updateSettings.mutate({ calculationMethod: value as 'fifo' | 'hmrc' })}
+                  >
+                    <SelectTrigger id="calculation-method" data-testid="select-calculation-method">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="hmrc">HMRC Compliant (Same-day/30-day/Section 104)</SelectItem>
+                      <SelectItem value="fifo">Simple FIFO (First-In-First-Out)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground">
+                    HMRC method implements UK tax rules: same-day matching, bed-and-breakfast (30-day), and Section 104 pooling
+                  </p>
+                </div>
+                
+                <div className="space-y-2">
                   <Label htmlFor="annual-exempt">Annual Exempt Amount (GBP)</Label>
                   <Input
                     id="annual-exempt"

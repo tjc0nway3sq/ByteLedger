@@ -10,11 +10,13 @@ import {
   saveTaxYearSummaries,
   getAllImportSources,
   saveImportSource,
+  getSettings,
 } from '@/lib/db';
 import { fetchWalletTransactions } from '@/lib/etherscan';
 import { parseCSV, mapEtherscanCSV, mapERC20CSV, detectEtherscanFormat, detectERC20Format } from '@/lib/csv-parser';
 import { classifyTransactions, deduplicateTransactions } from '@/lib/classification';
 import { calculateFifoGains } from '@/lib/fifo-engine';
+import { calculateHmrcGains } from '@/lib/hmrc-engine';
 import { getHistoricalPriceGBP } from '@/lib/pricing';
 import type { NormalizedTransaction, ImportSource } from '@shared/schema';
 import { v4 as uuidv4 } from 'uuid';
@@ -150,6 +152,7 @@ export function useCalculateGains() {
   return useMutation({
     mutationFn: async () => {
       const transactions = await getAllTransactions();
+      const settings = await getSettings();
       
       // Fetch prices for all transactions
       const withPrices = await Promise.all(
@@ -184,8 +187,11 @@ export function useCalculateGains() {
       // Save updated transactions with prices
       await saveTransactions(withPrices);
       
-      // Calculate FIFO gains
-      const result = calculateFifoGains(withPrices);
+      // Calculate gains using selected method
+      const calculationMethod = settings?.calculationMethod || 'hmrc';
+      const result = calculationMethod === 'hmrc' 
+        ? calculateHmrcGains(withPrices)
+        : calculateFifoGains(withPrices);
       
       // Save results
       await saveLots(result.lots);
