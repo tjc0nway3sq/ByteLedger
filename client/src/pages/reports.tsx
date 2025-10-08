@@ -73,7 +73,7 @@ export default function Reports() {
         // Demo mode: auto-unlock without payment
         toast({
           title: "Demo Mode",
-          description: "Exports unlocked for testing (Stripe not configured)",
+          description: "Annual export subscription unlocked for testing (Stripe not configured)",
         });
         
         const token = `demo_token_${Date.now()}`;
@@ -178,7 +178,7 @@ export default function Reports() {
                     Unlock Export Features
                   </h3>
                   <p className="text-sm text-muted-foreground">
-                    One-time payment to unlock CSV exports and advanced reporting
+                    Annual subscription to unlock CSV exports and advanced reporting
                   </p>
                 </div>
               </div>
@@ -196,7 +196,7 @@ export default function Reports() {
                 ) : (
                   <>
                     <CreditCard className="w-4 h-4" />
-                    Unlock for £9.99
+                    Unlock for £29.99/year
                   </>
                 )}
               </Button>

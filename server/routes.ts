@@ -9,8 +9,8 @@ const stripe = process.env.STRIPE_SECRET_KEY
     })
   : null;
 
-// One-time payment amount for export unlock (in GBP)
-const EXPORT_UNLOCK_PRICE = 999; // £9.99 in pence
+// Annual subscription price for export unlock (in GBP)
+const EXPORT_UNLOCK_PRICE = 2999; // £29.99 in pence
 
 export async function registerRoutes(app: Express): Promise<Server> {
   
