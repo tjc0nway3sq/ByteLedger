@@ -85,7 +85,38 @@ export default function Ledger() {
                 </SelectContent>
               </Select>
 
-              <Button variant="outline" size="sm" data-testid="button-export-csv">
+              <Button 
+                variant="outline" 
+                size="sm" 
+                data-testid="button-export-csv"
+                onClick={async () => {
+                  const Papa = await import('papaparse');
+                  const csv = Papa.unparse(filteredTransactions.map(tx => ({
+                    date: new Date(tx.timestamp * 1000).toISOString(),
+                    type: tx.classification || 'unknown',
+                    asset: tx.assetSymbol,
+                    amount: tx.amount,
+                    direction: tx.direction,
+                    from: tx.from,
+                    to: tx.to,
+                    fee_eth: tx.gasFeeEth || '0',
+                    tx_hash: tx.txHash,
+                  })));
+                  
+                  const blob = new Blob([csv], { type: 'text/csv' });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = `ledger-export-${Date.now()}.csv`;
+                  a.click();
+                  URL.revokeObjectURL(url);
+                  
+                  toast({
+                    title: "Export Complete",
+                    description: `${filteredTransactions.length} transactions exported`,
+                  });
+                }}
+              >
                 Export CSV
               </Button>
             </div>

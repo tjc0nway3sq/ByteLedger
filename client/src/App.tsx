@@ -11,13 +11,14 @@ import Calculator from "@/pages/calculator";
 import Reports from "@/pages/reports";
 import Settings from "@/pages/settings";
 import NotFound from "@/pages/not-found";
+import Docs from "@/pages/docs";
 
 function Router() {
   return (
     <Switch>
       {/* Landing page without layout */}
       <Route path="/" component={Landing} />
-      
+
       {/* App pages with layout */}
       <Route path="/import">
         <AppLayout>
@@ -44,7 +45,12 @@ function Router() {
           <Settings />
         </AppLayout>
       </Route>
-      
+      <Route path="/docs">
+        <AppLayout>
+          <Docs />
+        </AppLayout>
+      </Route>
+
       {/* 404 */}
       <Route component={NotFound} />
     </Switch>

@@ -39,23 +39,23 @@ export default function Settings() {
   const clearData = useClearAllData();
   const exportSnap = useExportSnapshot();
   const { data: transactions = [] } = useTransactions();
-  
+
   const [newAddress, setNewAddress] = useState("");
   const [annualExempt, setAnnualExempt] = useState("3000");
   const [priceProvider, setPriceProvider] = useState("coingecko");
-  
+
   useEffect(() => {
     if (settings) {
       setAnnualExempt(settings.annualExemptAmount.toString());
       setPriceProvider(settings.priceProvider);
     }
   }, [settings]);
-  
+
   const walletAddresses = settings?.walletAddresses || [];
 
   const addAddress = async () => {
     if (!newAddress) return;
-    
+
     if (!/^0x[a-fA-F0-9]{40}$/.test(newAddress)) {
       toast({
         title: "Invalid Address",
@@ -68,7 +68,7 @@ export default function Settings() {
     await updateSettings.mutateAsync({
       walletAddresses: [...walletAddresses, newAddress]
     });
-    
+
     setNewAddress("");
     toast({
       title: "Address Added",
@@ -105,11 +105,11 @@ export default function Settings() {
     input.onchange = async (e: Event) => {
       const file = (e.target as HTMLInputElement).files?.[0];
       if (!file) return;
-      
+
       try {
         const text = await file.text();
         const data = JSON.parse(text);
-        
+
         // TODO: Implement snapshot import
         toast({
           title: "Import Not Available",
@@ -136,7 +136,7 @@ export default function Settings() {
       });
     }
   };
-  
+
   const handleSaveTaxSettings = async () => {
     await updateSettings.mutateAsync({
       annualExemptAmount: parseFloat(annualExempt),
@@ -146,7 +146,7 @@ export default function Settings() {
       description: "Tax settings updated successfully",
     });
   };
-  
+
   const handleSavePriceProvider = async () => {
     await updateSettings.mutateAsync({
       priceProvider: priceProvider as 'coingecko' | 'cryptocompare',
@@ -293,12 +293,15 @@ export default function Settings() {
                   <div className="flex items-center justify-between p-4 bg-muted/50 rounded-lg">
                     <div>
                       <p className="text-sm font-medium">Cached Prices</p>
-                      <p className="text-xs text-muted-foreground">Historical price data stored locally</p>
+                      <p className="text-sm text-muted-foreground">Historical price data stored locally</p>
                     </div>
                     <Badge variant="outline">0 entries</Badge>
                   </div>
                 </div>
               </div>
+              <Button onClick={handleSavePriceProvider} className="mt-4">
+                Save Price Settings
+              </Button>
             </Card>
           </TabsContent>
 
@@ -331,7 +334,7 @@ export default function Settings() {
                     HMRC method implements UK tax rules: same-day matching, bed-and-breakfast (30-day), and Section 104 pooling
                   </p>
                 </div>
-                
+
                 <div className="space-y-2">
                   <Label htmlFor="annual-exempt">Annual Exempt Amount (GBP)</Label>
                   <Input
@@ -383,6 +386,9 @@ export default function Settings() {
                   </div>
                 </div>
               </div>
+              <Button onClick={handleSaveTaxSettings} className="mt-4">
+                Save Tax Settings
+              </Button>
             </Card>
           </TabsContent>
 
